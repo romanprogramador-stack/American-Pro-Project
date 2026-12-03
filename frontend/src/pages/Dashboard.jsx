@@ -5,122 +5,63 @@ import SaveIcon from '@mui/icons-material/Save';
 import PrintIcon from '@mui/icons-material/Print';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import SearchIcon from '@mui/icons-material/Search';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditIcon from '@mui/icons-material/Edit';
+import MedicationIcon from '@mui/icons-material/Medication';
 
-const KEY='medicore_fichas_clinicas_es_v1';
-const empty={
- numero:'',fecha:new Date().toISOString().slice(0,10),centro:'',profesional:'',especialidad:'',
- nombre:'',apellidos:'',documento:'',fechaNacimiento:'',sexo:'',telefono:'',email:'',direccion:'',localidad:'',codigoPostal:'',provincia:'',pais:'España',cip:'',aseguradora:'',
- contactoEmergencia:'',telefonoEmergencia:'',motivoConsulta:'',historiaActual:'',antecedentesPersonales:'',antecedentesFamiliares:'',alergias:'',medicacionHabitual:'',vacunacion:'',habitos:'',
- constantes:'',exploracion:'',pruebas:'',diagnostico:'',cie10:'',tratamiento:'',prescripciones:'',recomendaciones:'',seguimiento:'',derivacion:'',consentimiento:'',observaciones:'',estado:'Abierta'
-};
-const groups=[
- {title:'Identificación y centro',fields:[['numero','N.º de historia / referencia'],['fecha','Fecha de apertura','date'],['centro','Centro sanitario'],['profesional','Profesional responsable'],['especialidad','Especialidad']]},
- {title:'Datos personales',fields:[['nombre','Nombre'],['apellidos','Apellidos'],['documento','DNI / NIE / Pasaporte'],['fechaNacimiento','Fecha de nacimiento','date'],['sexo','Sexo'],['telefono','Teléfono'],['email','Correo electrónico'],['direccion','Dirección'],['localidad','Localidad'],['codigoPostal','Código postal'],['provincia','Provincia'],['pais','País'],['cip','N.º tarjeta sanitaria / CIP'],['aseguradora','Mutua / aseguradora']]},
- {title:'Contacto y consulta',fields:[['contactoEmergencia','Contacto de emergencia'],['telefonoEmergencia','Teléfono de emergencia'],['motivoConsulta','Motivo de consulta','area'],['historiaActual','Historia del problema actual','area']]},
- {title:'Antecedentes y hábitos',fields:[['antecedentesPersonales','Antecedentes personales','area'],['antecedentesFamiliares','Antecedentes familiares','area'],['alergias','Alergias e intolerancias','area'],['medicacionHabitual','Medicación habitual','area'],['vacunacion','Vacunación','area'],['habitos','Hábitos y contexto relevante','area']]},
- {title:'Valoración clínica',fields:[['constantes','Constantes (TA, FC, temperatura, saturación, peso, talla...)','area'],['exploracion','Exploración física / valoración','area'],['pruebas','Pruebas complementarias y resultados','area']]},
- {title:'Diagnóstico y plan',fields:[['diagnostico','Diagnóstico / impresión clínica','area'],['cie10','Código CIE-10 (si procede)'],['tratamiento','Plan de tratamiento','area'],['prescripciones','Prescripciones / indicaciones','area'],['recomendaciones','Recomendaciones y educación sanitaria','area'],['seguimiento','Seguimiento y próxima revisión','area'],['derivacion','Derivación / interconsulta','area']]},
- {title:'Cierre y notas',fields:[['consentimiento','Consentimiento y documentación (anotaciones)','area'],['observaciones','Otras observaciones','area'],['estado','Estado','select']]}
+const DB_KEY='medicore_gestion_local_v2';
+const patientFields=[
+ ['nombre','Nombre'],['apellidos','Apellidos'],['documento','DNI / NIE / Pasaporte'],['fechaNacimiento','Fecha de nacimiento','date'],['sexo','Sexo'],['telefono','Teléfono'],['email','Correo electrónico'],['direccion','Dirección'],['localidad','Localidad'],['codigoPostal','Código postal'],['provincia','Provincia'],['cip','Tarjeta sanitaria / CIP'],['aseguradora','Mutua / aseguradora'],['contactoEmergencia','Contacto de emergencia'],['telefonoEmergencia','Teléfono de emergencia'],['alergias','Alergias e intolerancias','area'],['antecedentes','Antecedentes personales y familiares','area'],['medicacionHabitual','Medicación habitual','area'],['observaciones','Observaciones','area']
 ];
-function loadRecords(){
- try { const value=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(value)?value:[]; }
- catch { return []; }
-}
+const fichaGroups=[
+ {title:'Consulta y valoración',fields:[['fecha','Fecha de la consulta','date'],['centro','Centro sanitario'],['profesional','Profesional responsable'],['especialidad','Especialidad'],['motivo','Motivo de consulta','area'],['historia','Historia actual','area'],['constantes','Constantes (TA, FC, temperatura, saturación, peso, talla...)','area'],['exploracion','Exploración / valoración','area'],['pruebas','Pruebas complementarias y resultados','area']]},
+ {title:'Diagnóstico y plan',fields:[['diagnostico','Diagnóstico / impresión clínica','area'],['cie10','Código CIE-10 (si procede)'],['tratamiento','Plan de tratamiento','area'],['recomendaciones','Recomendaciones','area'],['seguimiento','Seguimiento y próxima revisión','area'],['derivacion','Derivación / interconsulta','area'],['observaciones','Otras observaciones','area']]}
+];
+const medicines=['Ácido acetilsalicílico','Amoxicilina','Atorvastatina','Cetirizina','Enalapril','Ibuprofeno','Loratadina','Losartán','Metformina','Omeprazol','Paracetamol','Salbutamol'];
+function load(){try{const x=JSON.parse(localStorage.getItem(DB_KEY)||'null');if(x&&typeof x==='object')return {...{patients:[],fichas:[],medicamentos:[]},...x};}catch{}return {patients:[],fichas:[],medicamentos:[]};}
+const blankPatient=()=>({nombre:'',apellidos:'',documento:'',fechaNacimiento:'',sexo:'',telefono:'',email:'',direccion:'',localidad:'',codigoPostal:'',provincia:'',cip:'',aseguradora:'',contactoEmergencia:'',telefonoEmergencia:'',alergias:'',antecedentes:'',medicacionHabitual:'',observaciones:''});
+const blankFicha=()=>({fecha:new Date().toISOString().slice(0,10),centro:'',profesional:'',especialidad:'',motivo:'',historia:'',constantes:'',exploracion:'',pruebas:'',diagnostico:'',cie10:'',tratamiento:'',recomendaciones:'',seguimiento:'',derivacion:'',observaciones:'',medicamentos:[]});
+function Field({field,value,onChange}){const [key,label,type]=field;return <Grid item xs={12} sm={type==='area'?12:6}><TextField fullWidth label={label} type={type==='date'?'date':'text'} multiline={type==='area'} minRows={type==='area'?3:undefined} InputLabelProps={type==='date'?{shrink:true}:undefined} value={value??''} onChange={e=>onChange(key,e.target.value)}/></Grid>}
 export default function Dashboard(){
- const [records,setRecords]=useState(loadRecords);
- const [form,setForm]=useState(empty);
- const [editing,setEditing]=useState('');
- const [search,setSearch]=useState('');
- const [saved,setSaved]=useState(false);
- useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(records));},[records]);
- const visible=useMemo(()=>records.filter(record=>{
-  const text=[record.nombre,record.apellidos,record.documento,record.numero].join(' ').toLowerCase();
-  return text.includes(search.toLowerCase());
- }),[records,search]);
- const change=(key,value)=>{setForm(current=>({...current,[key]:value}));setSaved(false);};
- const fresh=()=>{setEditing('');setForm({...empty,fecha:new Date().toISOString().slice(0,10)});setSaved(false);window.scrollTo({top:0,behavior:'smooth'});};
- const save=()=>{
-  if(!form.nombre.trim()&&!form.apellidos.trim()){window.alert('Escribe al menos el nombre o los apellidos para identificar la ficha.');return;}
-  const id=editing||'F-'+Date.now();
-  const item={...form,id};
-  setRecords(current=>editing?current.map(record=>record.id===id?item:record):[item,...current]);
-  setEditing(id);setSaved(true);
- };
- const edit=record=>{setForm({...empty,...record});setEditing(record.id);setSaved(false);window.scrollTo({top:0,behavior:'smooth'});};
- const remove=id=>{
-  if(window.confirm('¿Eliminar esta ficha de este navegador?')){
-   setRecords(current=>current.filter(record=>record.id!==id));
-   if(editing===id)fresh();
-  }
- };
- return (
-  <Box sx={{maxWidth:1180,mx:'auto'}}>
-   <Box className="no-print" sx={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:2,mb:3,flexWrap:'wrap'}}>
-    <Box><Typography variant="h4" fontWeight={800} color="#123c5a">MEDICORE</Typography><Typography color="text.secondary">Fichas clínicas · Interfaz en español</Typography></Box>
-    <Chip label="Datos guardados en este navegador" color="success" variant="outlined"/>
-   </Box>
-   <Alert className="no-print" severity="warning" sx={{mb:2}}>Demostración educativa con datos ficticios. No introduzcas datos reales de pacientes ni la utilices como historia clínica oficial. No está certificada para uso sanitario.</Alert>
-   <Grid className="no-print" container spacing={2} sx={{mb:1}}>
-    <Grid item xs={12} md={4}><Card><CardContent><Typography color="text.secondary">Fichas guardadas</Typography><Typography variant="h3" fontWeight={800}>{records.length}</Typography></CardContent></Card></Grid>
-    <Grid item xs={12} md={8}><Card><CardContent><Stack direction={{xs:'column',sm:'row'}} spacing={1}>
-     <TextField fullWidth size="small" placeholder="Buscar ficha por nombre, documento o referencia" value={search} onChange={event=>setSearch(event.target.value)} InputProps={{startAdornment:<SearchIcon sx={{mr:1}}/>}}/>
-     <Button variant="contained" startIcon={<AddIcon/>} onClick={fresh}>Nueva ficha</Button>
-    </Stack></CardContent></Card></Grid>
-   </Grid>
-   <Card id="print-area" sx={{mt:2}}>
-    <CardContent sx={{p:{xs:2,md:4}}}>
-     <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{sm:'center'}} spacing={1} sx={{mb:2}}>
-      <Box><Typography variant="h5" fontWeight={750}>{editing?'Editar ficha clínica':'Nueva ficha clínica'}</Typography><Typography color="text.secondary" variant="body2">Rellena todos los apartados que necesites.</Typography></Box>
-      <Stack className="no-print" direction="row" spacing={1}><Button variant="outlined" startIcon={<PrintIcon/>} onClick={()=>window.print()}>Imprimir / PDF</Button><Button variant="contained" startIcon={<SaveIcon/>} onClick={save}>Guardar ficha</Button></Stack>
-     </Stack>
-     {saved&&<Alert severity="success" sx={{mb:2}}>Ficha guardada en este navegador.</Alert>}
-     {groups.map(group=>(
-      <Box key={group.title} sx={{mb:3}}>
-       <Divider sx={{mb:2}}/>
-       <Typography variant="h6" color="primary.dark" fontWeight={750} sx={{mb:2}}>{group.title}</Typography>
-       <Grid container spacing={2}>
-        {group.fields.map(([key,label,type])=>(
-         <Grid item xs={12} sm={type==='area'?12:6} key={key}>
-          {type==='select'?(
-           <TextField select fullWidth label={label} value={form[key]} onChange={event=>change(key,event.target.value)}>
-            <MenuItem value="Abierta">Abierta</MenuItem><MenuItem value="En seguimiento">En seguimiento</MenuItem><MenuItem value="Cerrada">Cerrada</MenuItem>
-           </TextField>
-          ):(
-           <TextField fullWidth label={label} type={type==='date'?'date':'text'} multiline={type==='area'} minRows={type==='area'?3:undefined} InputLabelProps={type==='date'?{shrink:true}:undefined} value={form[key]??''} onChange={event=>change(key,event.target.value)}/>
-          )}
-         </Grid>
-        ))}
-       </Grid>
-      </Box>
-     ))}
-     <Stack className="no-print" direction="row" justifyContent="flex-end" spacing={1}><Button onClick={fresh}>Limpiar</Button><Button variant="contained" startIcon={<SaveIcon/>} onClick={save}>Guardar ficha</Button></Stack>
-    </CardContent>
-   </Card>
-   <Box className="no-print" sx={{mt:3,mb:5}}>
-    <Typography variant="h5" fontWeight={750} sx={{mb:2}}>Fichas guardadas</Typography>
-    {visible.length===0?(
-     <Alert severity="info">Todavía no hay fichas guardadas. Crea una nueva para empezar.</Alert>
-    ):(
-     <Stack spacing={1}>
-      {visible.map(record=>(
-       <Card key={record.id}>
-        <CardContent sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:1,flexWrap:'wrap'}}>
-         <Box>
-          <Typography fontWeight={700}>{[record.nombre,record.apellidos].filter(Boolean).join(' ')||'Sin nombre'} · {record.numero||record.id}</Typography>
-          <Typography variant="body2" color="text.secondary">{record.fecha||'Sin fecha'} · {record.diagnostico||'Sin diagnóstico anotado'}</Typography>
-         </Box>
-         <Stack direction="row">
-          <IconButton aria-label="Editar ficha" onClick={()=>edit(record)}><EditIcon/></IconButton>
-          <IconButton aria-label="Eliminar ficha" color="error" onClick={()=>remove(record.id)}><DeleteOutlineIcon/></IconButton>
-         </Stack>
-        </CardContent>
-       </Card>
-      ))}
-     </Stack>
-    )}
-   </Box>
-   <style>{'@media print {.no-print{display:none!important} body{background:white!important} #print-area{box-shadow:none!important;border:0!important} @page{size:A4;margin:15mm}}'}</style>
-  </Box>
- );
+ const [db,setDb]=useState(load),[view,setView]=useState('pacientes'),[patient,setPatient]=useState(null),[patientForm,setPatientForm]=useState(blankPatient()),[patientEdit,setPatientEdit]=useState(''),[ficha,setFicha]=useState(blankFicha()),[fichaEdit,setFichaEdit]=useState(''),[medicineSearch,setMedicineSearch]=useState(''),[patientSearch,setPatientSearch]=useState(''),[medicineSearchCatalog,setMedicineSearchCatalog]=useState('');
+ useEffect(()=>{localStorage.setItem(DB_KEY,JSON.stringify(db));},[db]);
+ const patients=useMemo(()=>db.patients.filter(p=>(p.nombre+' '+p.apellidos+' '+p.documento+' '+p.cip).toLowerCase().includes(patientSearch.toLowerCase())),[db.patients,patientSearch]);
+ const catalog=useMemo(()=>medicines.filter(m=>m.toLowerCase().includes(medicineSearchCatalog.toLowerCase())),[medicineSearchCatalog]);
+ const patientFichas=db.fichas.filter(f=>f.patientId===patient?.id);
+ const openNewPatient=()=>{setPatientForm(blankPatient());setPatientEdit('');setView('nuevoPaciente');};
+ const savePatient=()=>{if(!patientForm.nombre.trim()&&!patientForm.apellidos.trim()){alert('Escribe el nombre o los apellidos del paciente.');return;}const id=patientEdit||'PAC-'+Date.now();const item={...patientForm,id};setDb(old=>({...old,patients:patientEdit?old.patients.map(p=>p.id===id?item:p):[item,...old.patients]}));setPatient(item);setView('detalle');};
+ const selectPatient=p=>{setPatient(p);setView('detalle');};
+ const editPatient=()=>{setPatientForm({...blankPatient(),...patient});setPatientEdit(patient.id);setView('nuevoPaciente');};
+ const saveFicha=()=>{const id=fichaEdit||'FIC-'+Date.now();const item={...ficha,id,patientId:patient.id};setDb(old=>({...old,fichas:fichaEdit?old.fichas.map(f=>f.id===id?item:f):[item,...old.fichas]}));setFichaEdit(id);setView('detalle');};
+ const addMedicine=name=>{setFicha(old=>({...old,medicamentos:[...old.medicamentos,{id:'MED-'+Date.now(),nombre:name,pauta:'',duracion:'',notas:''}]}));};
+ const updateMedicine=(id,key,value)=>setFicha(old=>({...old,medicamentos:old.medicamentos.map(m=>m.id===id?{...m,[key]:value}:m)}));
+ const deleteFicha=id=>{if(confirm('¿Eliminar esta ficha?'))setDb(old=>({...old,fichas:old.fichas.filter(f=>f.id!==id)}));};
+ const removePatient=id=>{if(confirm('¿Eliminar el paciente y sus fichas de este navegador?')){setDb(old=>({...old,patients:old.patients.filter(p=>p.id!==id),fichas:old.fichas.filter(f=>f.patientId!==id)}));setView('pacientes');}};
+ const editFicha=f=>{setFicha({...blankFicha(),...f,medicamentos:f.medicamentos||[]});setFichaEdit(f.id);setView('nuevaFicha');};
+ const startFicha=()=>{setFicha(blankFicha());setFichaEdit('');setMedicineSearch('');setView('nuevaFicha');};
+ return <Box sx={{maxWidth:1180,mx:'auto',pb:5}}>
+  <Box className="no-print" sx={{display:'flex',justifyContent:'space-between',alignItems:'center',mb:2,flexWrap:'wrap',gap:1}}><Box><Typography variant="h4" fontWeight={800} color="#123c5a">MEDICORE</Typography><Typography color="text.secondary">Gestión de pacientes y fichas clínicas · Español</Typography></Box><Chip color="success" variant="outlined" label="Almacenamiento local"/></Box>
+  <Alert className="no-print" severity="warning" sx={{mb:2}}>Demostración educativa. Usa únicamente datos ficticios: no es una historia clínica oficial ni está certificada para almacenar información sanitaria real.</Alert>
+  {view==='pacientes'&&<Stack spacing={2} className="no-print">
+   <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{sm:'center'}}><Typography variant="h5" fontWeight={750}>Pacientes</Typography><Button variant="contained" startIcon={<AddIcon/>} onClick={openNewPatient}>Añadir paciente</Button></Stack>
+   <TextField fullWidth placeholder="Buscar paciente por nombre, documento o tarjeta sanitaria" value={patientSearch} onChange={e=>setPatientSearch(e.target.value)} InputProps={{startAdornment:<SearchIcon sx={{mr:1}}/>}}/>
+   {patients.length===0?<Alert severity="info">No hay pacientes. Pulsa «Añadir paciente» para crear el primero.</Alert>:patients.map(p=><Card key={p.id}><CardContent sx={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:2,flexWrap:'wrap'}}><Box><Typography fontWeight={750}>{p.nombre} {p.apellidos}</Typography><Typography color="text.secondary" variant="body2">{p.documento||'Sin documento'} · {p.telefono||'Sin teléfono'}</Typography></Box><Button variant="outlined" onClick={()=>selectPatient(p)}>Abrir paciente</Button></CardContent></Card>)}
+  </Stack>}
+  {view==='nuevoPaciente'&&<Card className="no-print"><CardContent sx={{p:{xs:2,md:4}}}><Button startIcon={<ArrowBackIcon/>} onClick={()=>setView(patient?'detalle':'pacientes')}>Volver</Button><Typography variant="h5" fontWeight={750} sx={{my:2}}>{patientEdit?'Editar paciente':'Añadir paciente'}</Typography><Grid container spacing={2}>{patientFields.map(field=><Field key={field[0]} field={field} value={patientForm[field[0]]} onChange={(k,v)=>setPatientForm(x=>({...x,[k]:v}))}/>)}</Grid><Stack direction="row" justifyContent="flex-end" sx={{mt:3}}><Button variant="contained" startIcon={<SaveIcon/>} onClick={savePatient}>Guardar paciente</Button></Stack></CardContent></Card>}
+  {view==='detalle'&&patient&&<Stack spacing={2}>
+   <Stack className="no-print" direction="row" justifyContent="space-between" flexWrap="wrap"><Button startIcon={<ArrowBackIcon/>} onClick={()=>setView('pacientes')}>Volver a pacientes</Button><Stack direction="row" spacing={1}><Button startIcon={<EditIcon/>} onClick={editPatient}>Editar datos</Button><Button color="error" startIcon={<DeleteOutlineIcon/>} onClick={()=>removePatient(patient.id)}>Eliminar</Button></Stack></Stack>
+   <Card><CardContent><Typography variant="h5" fontWeight={800}>{patient.nombre} {patient.apellidos}</Typography><Typography color="text.secondary">{patient.documento||'Sin documento'} · {patient.telefono||'Sin teléfono'} · {patient.email||'Sin correo'}</Typography><Divider sx={{my:2}}/><Grid container spacing={2}>{[['Fecha nacimiento',patient.fechaNacimiento],['Dirección',[patient.direccion,patient.localidad,patient.provincia].filter(Boolean).join(', ')],['CIP',patient.cip],['Alergias',patient.alergias],['Antecedentes',patient.antecedentes],['Medicación habitual',patient.medicacionHabitual]].map(([l,v])=><Grid item xs={12} sm={6} key={l}><Typography variant="caption" color="text.secondary">{l}</Typography><Typography>{v||'No indicado'}</Typography></Grid>)}</Grid></CardContent></Card>
+   <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{sm:'center'}}><Typography variant="h5" fontWeight={750}>Fichas clínicas</Typography><Button className="no-print" variant="contained" startIcon={<AddIcon/>} onClick={startFicha}>Crear ficha</Button></Stack>
+   {patientFichas.length===0?<Alert severity="info">Este paciente todavía no tiene fichas. Pulsa «Crear ficha» para añadir una consulta.</Alert>:patientFichas.map(f=><Card key={f.id}><CardContent sx={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:1}}><Box><Typography fontWeight={700}>{f.fecha} · {f.motivo||'Consulta sin motivo indicado'}</Typography><Typography color="text.secondary" variant="body2">{f.diagnostico||'Sin diagnóstico registrado'} · {f.medicamentos?.length||0} medicamentos anotados</Typography></Box><Stack direction="row"><IconButton onClick={()=>editFicha(f)}><EditIcon/></IconButton><IconButton color="error" onClick={()=>deleteFicha(f.id)}><DeleteOutlineIcon/></IconButton></Stack></CardContent></Card>)}
+  </Stack>}
+  {view==='nuevaFicha'&&patient&&<Card id="print-area"><CardContent sx={{p:{xs:2,md:4}}}>
+   <Box className="no-print"><Button startIcon={<ArrowBackIcon/>} onClick={()=>setView('detalle')}>Volver al paciente</Button></Box><Typography variant="h5" fontWeight={800} sx={{mt:2}}>Ficha clínica · {patient.nombre} {patient.apellidos}</Typography><Typography color="text.secondary" sx={{mb:2}}>Documento: {patient.documento||'No indicado'} · Cumplimenta los apartados necesarios.</Typography>
+   {fichaGroups.map(group=><Box key={group.title} sx={{my:3}}><Divider sx={{mb:2}}/><Typography variant="h6" color="primary.dark" fontWeight={750} sx={{mb:2}}>{group.title}</Typography><Grid container spacing={2}>{group.fields.map(field=><Field key={field[0]} field={field} value={ficha[field[0]]} onChange={(k,v)=>setFicha(x=>({...x,[k]:v}))}/>)}</Grid></Box>)}
+   <Divider sx={{my:3}}/><Typography variant="h6" fontWeight={750} sx={{mb:2}}>Medicación registrada en esta ficha</Typography>
+   <TextField fullWidth label="Buscar medicamento en el listado" value={medicineSearch} onChange={e=>setMedicineSearch(e.target.value)} InputProps={{startAdornment:<SearchIcon sx={{mr:1}}/>}}/>
+   <Grid container spacing={1} sx={{my:1}}>{medicines.filter(m=>m.toLowerCase().includes(medicineSearch.toLowerCase())).map(m=><Grid item key={m}><Button size="small" variant="outlined" startIcon={<MedicationIcon/>} onClick={()=>addMedicine(m)}>{m}</Button></Grid>)}</Grid>
+   {ficha.medicamentos.length===0?<Typography color="text.secondary" variant="body2">Aún no has añadido medicamentos a esta ficha.</Typography>:ficha.medicamentos.map(m=><Card variant="outlined" key={m.id} sx={{my:1}}><CardContent><Stack direction="row" justifyContent="space-between"><Typography fontWeight={700}>{m.nombre}</Typography><IconButton color="error" onClick={()=>setFicha(x=>({...x,medicamentos:x.medicamentos.filter(y=>y.id!==m.id)}))}><DeleteOutlineIcon/></IconButton></Stack><Grid container spacing={1}><Grid item xs={12} sm={4}><TextField fullWidth label="Pauta indicada por profesional" value={m.pauta} onChange={e=>updateMedicine(m.id,'pauta',e.target.value)}/></Grid><Grid item xs={12} sm={4}><TextField fullWidth label="Duración indicada" value={m.duracion} onChange={e=>updateMedicine(m.id,'duracion',e.target.value)}/></Grid><Grid item xs={12} sm={4}><TextField fullWidth label="Notas" value={m.notas} onChange={e=>updateMedicine(m.id,'notas',e.target.value)}/></Grid></Grid></CardContent></Card>)}
+   <Stack className="no-print" direction="row" justifyContent="flex-end" spacing={1} sx={{mt:3}}><Button variant="outlined" startIcon={<PrintIcon/>} onClick={()=>window.print()}>Imprimir / PDF</Button><Button variant="contained" startIcon={<SaveIcon/>} onClick={saveFicha}>Guardar ficha</Button></Stack>
+  </CardContent></Card>}
+ </Box>;
 }
