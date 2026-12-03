@@ -15,20 +15,17 @@ The repository includes `render.yaml` (Render Blueprint). In Render, create a **
 
 The API initializes the schema and inserts fictional demo users/records automatically on startup. The database is temporary on the Free plan.
 
-### Demo accounts
+### Demo login
 
-All accounts below are fictional. Password for every demo role: `ChangeMe123!`
+Use the shared fictional demo password: `hola`. After the password is accepted, choose a role in the next screen:
+- Administrator
+- Doctor
+- Nurse
+- Receptionist
+- Pharmacist
+- Laboratory Technician
 
-| Role | Email |
-|---|---|
-| Administrator | `admin@medicore.demo` |
-| Doctor | `doctor@medicore.demo` |
-| Nurse | `nurse@medicore.demo` |
-| Receptionist | `reception@medicore.demo` |
-| Pharmacist | `pharmacy@medicore.demo` |
-| Laboratory Technician | `lab@medicore.demo` |
-
-These are public demonstration accounts, not private or secure user accounts. Do not store confidential information in them.
+The role selection creates a short-lived authenticated session for that demo role. This is a public demonstration flow only: the password is intentionally simple and must never be reused for a real account. Do not store confidential information or real patient data in this app.
 
 ## Run locally
 
