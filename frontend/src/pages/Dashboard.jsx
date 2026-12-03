@@ -26,9 +26,11 @@ const fichaFields=[
  ['doctor','Doctor','Médico responsable','e.g. Roman · Ej.: Roman'],
  ['motivo','Reason for visit','Motivo de consulta','e.g. Headache · Ej.: Dolor de cabeza','area'],
  ['symptoms','Symptoms','Síntomas','e.g. Fever, cough · Ej.: Fiebre, tos','area'],
+ ['vitals','Vital signs','Constantes vitales','e.g. Temperature, pulse, blood pressure · Ej.: Temperatura, pulso, tensión','area'],
  ['examination','Examination','Exploración','e.g. General check-up · Ej.: Exploración general','area'],
  ['diagnosis','Diagnosis','Diagnóstico','e.g. Example diagnosis · Ej.: Diagnóstico de ejemplo','area'],
- ['treatment','Treatment / plan','Tratamiento / plan','e.g. Follow-up appointment · Ej.: Cita de seguimiento','area'],
+ ['treatment','Treatment / plan','Tratamiento / plan','e.g. General care plan · Ej.: Plan general de cuidados','area'],
+ ['followUp','Follow-up','Seguimiento','e.g. Review in 1 week · Ej.: Revisión en 1 semana','area'],
  ['notes','Additional notes','Observaciones','e.g. Review in one week · Ej.: Revisar en una semana','area']
 ];
 const medicineList=[
@@ -39,7 +41,7 @@ const medicineList=[
  {name:'Salbutamol (demo)',example:'Example only · Ejemplo ficticio'}
 ];
 const emptyPatient=()=>({nombre:'',fechaNacimiento:'',documento:'',phone:'',father:'',email:'',direccion:'',alergias:'',antecedentes:''});
-const emptyFicha=()=>({fecha:new Date().toISOString().slice(0,10),doctor:'Roman',motivo:'',symptoms:'',examination:'',diagnosis:'',treatment:'',notes:'',medicamentos:[]});
+const emptyFicha=()=>({fecha:new Date().toISOString().slice(0,10),doctor:'Roman',motivo:'',symptoms:'',vitals:'',examination:'',diagnosis:'',treatment:'',followUp:'',notes:'',medicamentos:[]});
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object'){const patients=Array.isArray(x.patients)?x.patients:[];if(!patients.some(p=>p.id==='PAT-DEMO-ALEIX'))patients.unshift({id:'PAT-DEMO-ALEIX',nombre:'Aleix',father:'Mouad',fechaNacimiento:'',documento:'',phone:'',email:'',direccion:'',alergias:'',antecedentes:''});return {...{patients:[],fichas:[]},...x,patients};}}catch{}return {patients:[{id:'PAT-DEMO-ALEIX',nombre:'Aleix',father:'Mouad',fechaNacimiento:'',documento:'',phone:'',email:'',direccion:'',alergias:'',antecedentes:''}],fichas:[]};}
 function Field({field,value,onChange}){const [key,label,translation,example,type]=field;return <Grid item xs={12} sm={type==='area'?12:6}><TextField fullWidth label={<span>{label} <small style={{color:'#718096'}}>· {translation}</small></span>} helperText={example} type={type==='date'?'date':'text'} multiline={type==='area'} minRows={type==='area'?2:undefined} InputLabelProps={type==='date'?{shrink:true}:undefined} value={value??''} onChange={e=>onChange(key,e.target.value)}/></Grid>}
 export default function Dashboard(){
