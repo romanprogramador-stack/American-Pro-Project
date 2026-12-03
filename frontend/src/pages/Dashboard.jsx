@@ -1,21 +1,43 @@
-import {useEffect,useState} from 'react';
-import {Alert,Box,Card,CardContent,Grid,Stack,Typography} from '@mui/material';
-import {Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
-import PeopleAlt from '@mui/icons-material/PeopleAlt';
-import EventAvailable from '@mui/icons-material/EventAvailable';
-import MedicalServices from '@mui/icons-material/MedicalServices';
-import AttachMoney from '@mui/icons-material/AttachMoney';
-import api from '../api/client.js';
+import {useEffect,useMemo,useState} from 'react';
+import {Alert,Box,Button,Card,CardContent,Chip,Divider,Grid,IconButton,MenuItem,Stack,TextField,Typography} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import SaveIcon from '@mui/icons-material/Save';
+import PrintIcon from '@mui/icons-material/Print';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import SearchIcon from '@mui/icons-material/Search';
+import EditIcon from '@mui/icons-material/Edit';
 
+const KEY='medicore_fichas_clinicas_es_v1';
+const empty={numero:'',fecha:new Date().toISOString().slice(0,10),centro:'',profesional:'',especialidad:'',nombre:'',apellidos:'',documento:'',fechaNacimiento:'',sexo:'',telefono:'',email:'',direccion:'',localidad:'',codigoPostal:'',provincia:'',pais:'España',cip:'',aseguradora:'',contactoEmergencia:'',telefonoEmergencia:'',motivoConsulta:'',historiaActual:'',antecedentesPersonales:'',antecedentesFamiliares:'',alergias:'',medicacionHabitual:'',vacunacion:'',habitos:'',constantes:'',exploracion:'',pruebas:'',diagnostico:'',cie10:'',tratamiento:'',prescripciones:'',recomendaciones:'',seguimiento:'',derivacion:'',consentimiento:'',observaciones:'',estado:'Abierta'};
+const groups=[
+['Identificación y centro',[['numero','N.º de historia / referencia'],['fecha','Fecha de apertura','date'],['centro','Centro sanitario'],['profesional','Profesional responsable'],['especialidad','Especialidad']]],
+['Datos personales',[['nombre','Nombre'],['apellidos','Apellidos'],['documento','DNI / NIE / Pasaporte'],['fechaNacimiento','Fecha de nacimiento','date'],['sexo','Sexo'],['telefono','Teléfono'],['email','Correo electrónico'],['direccion','Dirección'],['localidad','Localidad'],['codigoPostal','Código postal'],['provincia','Provincia'],['pais','País'],['cip','N.º tarjeta sanitaria / CIP'],['aseguradora','Mutua / aseguradora']]],
+['Contacto y consulta',[['contactoEmergencia','Contacto de emergencia'],['telefonoEmergencia','Teléfono de emergencia'],['motivoConsulta','Motivo de consulta','area'],['historiaActual','Historia del problema actual','area']]],
+['Antecedentes y hábitos',[['antecedentesPersonales','Antecedentes personales','area'],['antecedentesFamiliares','Antecedentes familiares','area'],['alergias','Alergias e intolerancias','area'],['medicacionHabitual','Medicación habitual','area'],['vacunacion','Vacunación','area'],['habitos','Hábitos y contexto relevante','area']]],
+['Valoración clínica',[['constantes','Constantes (TA, FC, temperatura, saturación, peso, talla...)','area'],['exploracion','Exploración física / valoración','area'],['pruebas','Pruebas complementarias y resultados','area']]],
+['Diagnóstico y plan',[['diagnostico','Diagnóstico / impresión clínica','area'],['cie10','Código CIE-10 (si procede)'],['tratamiento','Plan de tratamiento','area'],['prescripciones','Prescripciones / indicaciones','area'],['recomendaciones','Recomendaciones y educación sanitaria','area'],['seguimiento','Seguimiento y próxima revisión','area'],['derivacion','Derivación / interconsulta','area']]],
+['Cierre y notas',[['consentimiento','Consentimiento y documentación (anotaciones)','area'],['observaciones','Otras observaciones','area'],['estado','Estado','select']]]
+];
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch{return [];}}
 export default function Dashboard(){
- const [data,setData]=useState(null);
- useEffect(()=>{api.get('/dashboard').then(r=>setData(r.data));},[]);
- const k=data?.kpis;
- const cards=[['Total patients',k?.patients??0,PeopleAlt],['Active doctors',k?.activeDoctors??0,MedicalServices],['Upcoming appointments',k?.pendingAppointments??0,EventAvailable],['Demo payments',k?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(k.monthlyRevenue):'$0.00',AttachMoney]];
- return <Stack spacing={3}>
-  <Box><Typography variant="h4">Executive Dashboard</Typography><Typography color="text.secondary">Local demonstration · data saved in this browser</Typography></Box>
-  <Alert severity="info">Modo local: no se conecta a servidores ni utiliza datos reales de pacientes.</Alert>
-  <Grid container spacing={2}>{cards.map(([label,value,Icon])=><Grid item xs={12} sm={6} lg={3} key={label}><Card><CardContent><Stack direction="row" justifyContent="space-between"><Box><Typography color="text.secondary" variant="body2">{label}</Typography><Typography variant="h4" sx={{mt:1}}>{value}</Typography></Box><Icon color="primary" sx={{fontSize:34}}/></Stack></CardContent></Card></Grid>)}</Grid>
-  <Grid container spacing={2}><Grid item xs={12} lg={8}><Card><CardContent><Typography variant="h6" mb={2}>Patient registrations</Typography><Box sx={{height:300}}><ResponsiveContainer width="100%" height="100%"><BarChart data={data?.patientTrend||[]}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="month"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="patients" fill="#1976d2" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></Box></CardContent></Card></Grid><Grid item xs={12} lg={4}><Card><CardContent><Typography variant="h6">Operational alerts</Typography><Stack spacing={2} mt={2}><Alert severity="info">{k?.pendingLabs??0} laboratory tests pending</Alert><Alert severity="warning">Review low-stock demo medication items</Alert><Alert severity="success">Local browser storage active</Alert></Stack></CardContent></Card></Grid></Grid>
- </Stack>;
+ const [records,setRecords]=useState(load),[form,setForm]=useState(empty),[editing,setEditing]=useState(''),[search,setSearch]=useState(''),[saved,setSaved]=useState(false);
+ useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(records));},[records]);
+ const visible=useMemo(()=>records.filter(r=>(r.nombre+' '+r.apellidos+' '+r.documento+' '+r.numero).toLowerCase().includes(search.toLowerCase())),[records,search]);
+ const change=(k,v)=>{setForm(x=>({...x,[k]:v}));setSaved(false);};
+ const fresh=()=>{setEditing('');setForm({...empty,fecha:new Date().toISOString().slice(0,10)});setSaved(false);window.scrollTo({top:0,behavior:'smooth'});};
+ const save=()=>{if(!form.nombre.trim()&&!form.apellidos.trim()){alert('Escribe al menos el nombre o los apellidos para identificar la ficha.');return;}const id=editing||'F-'+Date.now();const item={...form,id};setRecords(old=>editing?old.map(x=>x.id===id?item:x):[item,...old]);setEditing(id);setSaved(true);};
+ const edit=x=>{setForm({...empty,...x});setEditing(x.id);setSaved(false);window.scrollTo({top:0,behavior:'smooth'});};
+ const remove=id=>{if(confirm('¿Eliminar esta ficha de este navegador?')){setRecords(old=>old.filter(x=>x.id!==id));if(editing===id)fresh();}};
+ return <Box sx={{maxWidth:1180,mx:'auto'}}>
+ <Box className="no-print" sx={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:2,mb:3,flexWrap:'wrap'}}><Box><Typography variant="h4" fontWeight={800} color="#123c5a">MEDICORE</Typography><Typography color="text.secondary">Fichas clínicas · Interfaz en español</Typography></Box><Chip label="Datos guardados en este navegador" color="success" variant="outlined"/></Box>
+ <Alert className="no-print" severity="warning" sx={{mb:2}}>Demostración educativa con datos ficticios. No introduzcas datos reales de pacientes ni la utilices como historia clínica oficial. No está certificada para uso sanitario.</Alert>
+ <Grid className="no-print" container spacing={2} sx={{mb:1}}><Grid item xs={12} md={4}><Card><CardContent><Typography color="text.secondary">Fichas guardadas</Typography><Typography variant="h3" fontWeight={800}>{records.length}</Typography></CardContent></Card></Grid><Grid item xs={12} md={8}><Card><CardContent><Stack direction={{xs:'column',sm:'row'}} spacing={1}><TextField fullWidth size="small" placeholder="Buscar ficha por nombre, documento o referencia" value={search} onChange={e=>setSearch(e.target.value)} InputProps={{startAdornment:<SearchIcon sx={{mr:1}}/>}}/><Button variant="contained" startIcon={<AddIcon/>} onClick={fresh}>Nueva ficha</Button></Stack></CardContent></Card></Grid></Grid>
+ <Card id="print-area" sx={{mt:2}}><CardContent sx={{p:{xs:2,md:4}}}>
+ <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{sm:'center'}} spacing={1} sx={{mb:2}}><Box><Typography variant="h5" fontWeight={750}>{editing?'Editar ficha clínica':'Nueva ficha clínica'}</Typography><Typography color="text.secondary" variant="body2">Rellena todos los apartados que necesites.</Typography></Box><Stack className="no-print" direction="row" spacing={1}><Button variant="outlined" startIcon={<PrintIcon/>} onClick={()=>window.print()}>Imprimir / PDF</Button><Button variant="contained" startIcon={<SaveIcon/>} onClick={save}>Guardar ficha</Button></Stack></Stack>
+ {saved&&<Alert severity="success" sx={{mb:2}}>Ficha guardada en este navegador.</Alert>}
+ {groups.map(([title,fields])=><Box key={title} sx={{mb:3}}><Divider sx={{mb:2}}/><Typography variant="h6" color="primary.dark" fontWeight={750} sx={{mb:2}}>{title}</Typography><Grid container spacing={2}>{fields.map(([key,label,type])=><Grid item xs={12} sm={type==='area'?12:6} key={key}>{type==='select'?<TextField select fullWidth label={label} value={form[key]} onChange={e=>change(key,e.target.value)}><MenuItem value="Abierta">Abierta</MenuItem><MenuItem value="En seguimiento">En seguimiento</MenuItem><MenuItem value="Cerrada">Cerrada</MenuItem></TextField>:<TextField fullWidth label={label} type={type==='date'?'date':'text'} multiline={type==='area'} minRows={type==='area'?3:undefined} InputLabelProps={type==='date'?{shrink:true}:undefined} value={form[key]??''} onChange={e=>change(key,e.target.value)}/>}</Grid>)}</Grid></Box>)}
+ <Stack className="no-print" direction="row" justifyContent="flex-end" spacing={1}><Button onClick={fresh}>Limpiar</Button><Button variant="contained" startIcon={<SaveIcon/>} onClick={save}>Guardar ficha</Button></Stack>
+ </CardContent></Card>
+ <Box className="no-print" sx={{mt:3,mb:5}}><Typography variant="h5" fontWeight={750} sx={{mb:2}}>Fichas guardadas</Typography>{visible.length===0?<Alert severity="info">Todavía no hay fichas guardadas. Crea una nueva para empezar.</Alert>:<Stack spacing={1}>{visible.map(x=><Card key={x.id}><CardContent sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:1,flexWrap:'wrap'}}><Box><Typography fontWeight={700}>{[x.nombre,x.apellidos].filter(Boolean).join(' ')||'Sin nombre'} <Typography component="span" color="text.secondary" variant="body2">· {x.numero||x.id}</Typography></Typography><Typography variant="body2" color="text.secondary">{x.fecha||'Sin fecha'} · {x.diagnostico||'Sin diagnóstico anotado'}</Typography></Box><Stack direction="row"><IconButton aria-label="Editar ficha" onClick={()=>edit(x)}><EditIcon/></IconButton><IconButton aria-label="Eliminar ficha" color="error" onClick={()=>remove(x.id)}><DeleteOutlineIcon/></IconButton></Stack></CardContent></Card>)}</Stack>}</Box>
+ </Box><style>{'@media print {.no-print{display:none!important} body{background:white!important} #print-area{box-shadow:none!important;border:0!important} @page{size:A4;margin:15mm}}'}</style></Box>;
 }
