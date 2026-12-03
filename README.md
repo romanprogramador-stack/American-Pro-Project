@@ -7,13 +7,13 @@ Enterprise-style hospital operations demo built with React, Vite, Material UI, N
 ## Deploy on Render
 
 The repository includes `render.yaml` (Render Blueprint). In Render, create a **New + → Blueprint** and connect this repository. Render will configure:
-- `medicore-api`: Node/Express API, with `/api/health` health check.
-- `medicore-frontend`: React/Vite static site.
-- `medicore-db`: managed PostgreSQL database.
+- `medicore-api`: Node/Express API on the Free plan, with `/api/health` health check.
+- `medicore-frontend`: React/Vite static site (free).
+- `medicore-db`: managed PostgreSQL on the Free plan.
 
-The API initializes the schema and inserts fictional demo users/records automatically on startup. The database is persistent; demo inserts are designed to avoid duplicating the sample records on restarts.
+**Free-plan limitations:** the API can spin down after inactivity and take time to wake up. A Free Render Postgres database expires 30 days after creation, has a 1 GB storage limit, and does not include backups. Upgrade the database before expiry if you need to keep it. This setup is for testing/demo only, not production or real patient information. Check Render's current plan limits before deploying.
 
-**Important:** review the price of the managed PostgreSQL database in Render before confirming; database hosting may incur charges. The API free instance may sleep when inactive.
+The API initializes the schema and inserts fictional demo users/records automatically on startup. The database is temporary on the Free plan.
 
 ### Demo accounts
 
