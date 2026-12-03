@@ -7,6 +7,16 @@ const router=Router();
 const roles=['Administrator','Doctor','Nurse','Receptionist','Pharmacist','Laboratory Technician'];
 const loginSchema=z.object({password:z.string().min(1).max(128)});
 const roleSchema=z.object({selectionToken:z.string().min(1),role:z.enum(roles)});
+// Public fictional demo only: anyone can choose a role without a password.
+router.post('/demo-session',async(req,res,next)=>{
+ try{
+  const input=z.object({role:z.enum(roles)}).parse(req.body);
+  const {rows}=await query("INSERT INTO users(email,full_name,password_hash,role,active) VALUES('demo@medicore.demo','MEDICORE Demo User',crypt('hola',gen_salt('bf')),$1,true) ON CONFLICT(email) DO UPDATE SET active=true RETURNING id,email,full_name",[input.role]);
+  const u=rows[0];
+  const token=signToken({...u,role:input.role});
+  res.json({token,user:{id:u.id,email:u.email,name:u.full_name,role:input.role}});
+ }catch(e){next(e);}
+});
 router.post('/login',async(req,res,next)=>{
  try{
   const input=loginSchema.parse(req.body);
