@@ -15,9 +15,14 @@ const allowedOrigins=config.clientOrigin==='*'?'*':config.clientOrigin.split(','
 app.use(cors({origin:allowedOrigins}));
 app.use(express.json({limit:'1mb'}));
 app.use('/api/auth/login',rateLimit({windowMs:900000,limit:10,standardHeaders:true,legacyHeaders:false}));
-app.get('/api/health',async(req,res,next)=>{
-  try{await query('SELECT 1');res.json({status:'ok',service:'medicore-api'});}
-  catch(e){next(e);}
+// Liveness check: respond immediately so Render can detect that Node is running.
+app.get('/api/health',(req,res)=>{
+  res.status(200).json({status:'ok',service:'medicore-api'});
+});
+// Readiness check: verifies PostgreSQL separately without blocking the liveness check.
+app.get('/api/ready',async(req,res)=>{
+  try{await query('SELECT 1');res.status(200).json({status:'ready',database:'connected'});}
+  catch(e){console.error('Database readiness check failed:',e.message);res.status(503).json({status:'not_ready',database:'unavailable'});}
 });
 app.use('/api/auth',auth);
 app.use('/api/dashboard',dashboard);
