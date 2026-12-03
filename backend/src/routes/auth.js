@@ -1,5 +1,4 @@
 import {Router} from 'express';
-import bcrypt from 'bcrypt';
 import {z} from 'zod';
 import {query} from '../db.js';
 import {signToken} from '../security.js';
@@ -9,9 +8,9 @@ const schema=z.object({email:z.string().email(),password:z.string().min(8)});
 router.post('/login',async(req,res,next)=>{
  try{
   const input=schema.parse(req.body);
-  const {rows}=await query('SELECT id,email,full_name,role,password_hash,active FROM users WHERE lower(email)=lower($1)',[input.email]);
+  const {rows}=await query('SELECT id,email,full_name,role,active,(password_hash = crypt($2, password_hash)) AS password_matches FROM users WHERE lower(email)=lower($1)',[input.email,input.password]);
   const u=rows[0];
-  if(!u||!u.active||!(await bcrypt.compare(input.password,u.password_hash)))return res.status(401).json({error:'Invalid email or password'});
+  if(!u||!u.active||!u.password_matches)return res.status(401).json({error:'Invalid email or password'});
   const token=signToken(u);
   await query('INSERT INTO audit_logs(user_id,action,entity_type) VALUES($1,$2,$3)',[u.id,'LOGIN','session']);
   res.json({token,user:{id:u.id,email:u.email,name:u.full_name,role:u.role}});
