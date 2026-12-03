@@ -5,7 +5,7 @@ const apiBaseUrl = configuredApiUrl.startsWith('http')
   ? configuredApiUrl
   : `https://${configuredApiUrl}`;
 
-const api = axios.create({ baseURL: apiBaseUrl, timeout: 15000 });
+const api = axios.create({ baseURL: apiBaseUrl, timeout: 60000 });
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('medicore_token');
   if (token) config.headers.Authorization = 'Bearer ' + token;
