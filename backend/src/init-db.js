@@ -6,8 +6,18 @@ import pg from 'pg';
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 const { Client } = pg;
-const client = new Client({ connectionString: process.env.DATABASE_URL });
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+const needsSsl =
+  process.env.PGSSLMODE === 'require' ||
+  process.env.DATABASE_SSL === 'true' ||
+  /sslmode=require/i.test(process.env.DATABASE_URL) ||
+  process.env.NODE_ENV === 'production';
+
+const client = new Client({
+  connectionString: process.env.DATABASE_URL,
+  ...(needsSsl ? {ssl: {rejectUnauthorized: false}} : {})
+});
 
 try {
   await client.connect();

@@ -27,16 +27,19 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 8h
+      # Update this after first deploy if the frontend URL differs
       - key: CLIENT_ORIGIN
         value: https://medicore-frontend.onrender.com
 
   - type: web
     name: medicore-frontend
     runtime: static
+    region: frankfurt
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     envVars:
+      # Update this after first deploy if the API URL differs
       - key: VITE_API_URL
         value: https://medicore-api.onrender.com/api
     routes:
