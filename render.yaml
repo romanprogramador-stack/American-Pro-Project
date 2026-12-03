@@ -3,6 +3,7 @@ databases:
     databaseName: medicore
     user: medicore
     region: frankfurt
+    plan: free
     postgresMajorVersion: "16"
 
 services:
