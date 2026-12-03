@@ -8,13 +8,23 @@ import auth from './routes/auth.js';
 import resources from './routes/resources.js';
 import dashboard from './routes/dashboard.js';
 import {notFound,errorHandler} from './middleware/errors.js';
-const app=express();app.disable('x-powered-by');app.use(helmet());
-app.use(cors({origin:config.clientOrigin.split(',').map(x=>x.trim())}));
+const app=express();
+app.disable('x-powered-by');
+app.use(helmet());
+const allowedOrigins=config.clientOrigin==='*'?'*':config.clientOrigin.split(',').map(x=>x.trim());
+app.use(cors({origin:allowedOrigins}));
 app.use(express.json({limit:'1mb'}));
 app.use('/api/auth/login',rateLimit({windowMs:900000,limit:10,standardHeaders:true,legacyHeaders:false}));
-app.get('/api/health',async(req,res,next)=>{try{await query('SELECT 1');res.json({status:'ok',service:'medicore-api'});}catch(e){next(e);}});
-app.use('/api/auth',auth);app.use('/api/dashboard',dashboard);app.use('/api',resources);
-app.use(notFound);app.use(errorHandler);
-const server=app.listen(config.port,()=>console.log('MEDICORE API listening on '+config.port));
+app.get('/api/health',async(req,res,next)=>{
+  try{await query('SELECT 1');res.json({status:'ok',service:'medicore-api'});}
+  catch(e){next(e);}
+});
+app.use('/api/auth',auth);
+app.use('/api/dashboard',dashboard);
+app.use('/api',resources);
+app.use(notFound);
+app.use(errorHandler);
+const server=app.listen(config.port,'0.0.0.0',()=>console.log('MEDICORE API listening on '+config.port));
 const shutdown=async()=>{server.close();await pool.end();process.exit(0);};
-process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
+process.on('SIGTERM',shutdown);
+process.on('SIGINT',shutdown);
