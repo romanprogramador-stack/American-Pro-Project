@@ -27,7 +27,7 @@ services:
       - key: JWT_EXPIRES_IN
         value: 8h
       - key: CLIENT_ORIGIN
-        value: "*"
+        value: https://medicore-frontend.onrender.com
 
   - type: web
     name: medicore-frontend
