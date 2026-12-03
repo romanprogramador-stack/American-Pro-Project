@@ -1,5 +1,9 @@
 -- DEMO ONLY: all people and records below are fictional.
--- Demo password for every seeded role: ChangeMe123!
+-- Shared demonstration account. The role is chosen after password verification.
+INSERT INTO users(email,full_name,password_hash,role,active) VALUES
+('demo@medicore.demo','MEDICORE Demo User',crypt('hola',gen_salt('bf')),'Administrator',true)
+ON CONFLICT(email) DO UPDATE SET full_name=EXCLUDED.full_name,password_hash=EXCLUDED.password_hash,role=EXCLUDED.role,active=true;
+
 INSERT INTO users(email,full_name,password_hash,role) VALUES
 ('admin@medicore.demo','System Administrator',crypt('ChangeMe123!',gen_salt('bf')),'Administrator'),
 ('doctor@medicore.demo','Dr. Jordan Lee',crypt('ChangeMe123!',gen_salt('bf')),'Doctor'),
